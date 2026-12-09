@@ -17,16 +17,21 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # `secrets.TOKEN` is optional: provide a PAT (repo + read:user) to count
-      # private contributions. Without it we use GITHUB_TOKEN, which is always
-      # valid, so the card can't degrade into the API rate-limit error card.
+      # No `token:` input on purpose. The action falls back to the workflow's
+      # own GITHUB_TOKEN, which is always valid. The previous `secrets.TOKEN`
+      # value is expired/revoked and the action reports that as
+      # "Downtime due to GitHub API rate limiting" (MAX_RETRY), which is what
+      # wrote the "Something went wrong" cards.
+      #
+      # To count private contributions, create a NEW fine-grained PAT
+      # (repository access + "read:user") and add `token: ${{ secrets.<name> }}`
+      # back under both steps below.
       - name: Generate stats card
         uses: stats-organization/github-readme-stats-action@v2
         with:
           card: stats
           options: username=${{ github.repository_owner }}&show_icons=true&include_all_commits=true&count_private=true&hide_border=true&title_color=02aeff&icon_color=02aeff&text_color=c9d1d9&bg_color=0d1117
           path: profile/stats.svg
-          token: ${{ secrets.TOKEN || secrets.GITHUB_TOKEN }}
           fail_on_error: true
 
       - name: Generate top languages card
@@ -35,7 +40,6 @@ jobs:
           card: top-langs
           options: username=${{ github.repository_owner }}&layout=compact&langs_count=7&hide_border=true&title_color=02aeff&text_color=c9d1d9&bg_color=0d1117
           path: profile/top-langs.svg
-          token: ${{ secrets.TOKEN || secrets.GITHUB_TOKEN }}
           fail_on_error: true
 
       - name: Commit cards
